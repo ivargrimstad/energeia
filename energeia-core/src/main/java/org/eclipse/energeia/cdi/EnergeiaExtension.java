@@ -24,6 +24,7 @@ import jakarta.enterprise.inject.spi.AfterDeploymentValidation;
 import jakarta.enterprise.inject.spi.BeanManager;
 import jakarta.enterprise.inject.spi.BeforeShutdown;
 import jakarta.enterprise.inject.spi.DefinitionException;
+import jakarta.enterprise.inject.spi.DeploymentException;
 import jakarta.enterprise.inject.spi.ObserverMethod;
 import jakarta.enterprise.inject.spi.Extension;
 import jakarta.enterprise.inject.spi.ProcessAnnotatedType;
@@ -96,22 +97,20 @@ public class EnergeiaExtension implements Extension {
         }
         Class<? extends Annotation> scope = event.getBean().getScope();
         if (scope != WorkflowScoped.class && scope != ApplicationScoped.class) {
-            event.addDefinitionError(new DefinitionException(model.agentClass().getName() + " has scope @"
-                    + scope.getSimpleName() + "; an agent must be @WorkflowScoped or @ApplicationScoped"));
+            problems.add(model.agentClass().getName() + " has scope @" + scope.getSimpleName()
+                    + "; an agent must be @WorkflowScoped or @ApplicationScoped");
             return;
         }
         if (scope == WorkflowScoped.class && !model.generalObservers().isEmpty()) {
-            event.addDefinitionError(new DefinitionException(model.agentClass().getName()
+            problems.add(model.agentClass().getName()
                     + " is @WorkflowScoped and may observe events only through its @Trigger method, but "
-                    + names(model.generalObservers()) + " observe events too; make the agent @ApplicationScoped"));
+                    + names(model.generalObservers()) + " observe events too; make the agent @ApplicationScoped");
             return;
         }
         model.bean(event.getBean());
     }
 
     void afterBeanDiscovery(@Observes AfterBeanDiscovery event, BeanManager beanManager) {
-        problems.forEach(problem -> event.addDefinitionError(new DefinitionException(problem)));
-
         event.addContext(new WorkflowContext());
 
         chatModels = new ChatModels(beanManager, Thread.currentThread().getContextClassLoader());
@@ -130,12 +129,20 @@ public class EnergeiaExtension implements Extension {
             try {
                 registerTrigger(event, beanManager, engine, agent);
             } catch (DefinitionException e) {
-                event.addDefinitionError(e);
+                problems.add(e.getMessage());
             }
         }
     }
 
+    /**
+     * Reports every rule an agent breaks as a deployment problem: the specification calls them
+     * deployment errors, so the deployment fails with a {@link DeploymentException}.
+     */
     void afterDeploymentValidation(@Observes AfterDeploymentValidation event) {
+        if (!problems.isEmpty()) {
+            problems.forEach(problem -> event.addDeploymentProblem(new DeploymentException(problem)));
+            return;
+        }
         long count = agents.values().stream().filter(agent -> agent.bean() != null).count();
         if (count > 0) {
             LOG.info(() -> "Eclipse Energeia registered " + count + " agent(s): "
