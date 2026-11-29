@@ -384,10 +384,10 @@ class WorkflowTest {
 
     @Test
     void mostSpecificHandlerRecovers() {
-        // After a failed trigger or decision the workflow ends; after a failed action it continues.
+        // After the handler recovers, the workflow continues with the next step.
         Map<String, List<String>> expected = Map.of(
-                "trigger", List.of("trigger", "specific trigger"),
-                "decision", List.of("trigger", "decision", "specific decision"),
+                "trigger", List.of("trigger", "specific trigger", "decision", "action", "outcome"),
+                "decision", List.of("trigger", "decision", "specific decision", "action", "outcome"),
                 "action", List.of("trigger", "decision", "action", "specific action", "outcome"),
                 "outcome", List.of("trigger", "decision", "action", "outcome", "specific outcome"));
         expected.forEach((phase, entries) -> {

@@ -124,10 +124,10 @@ whatever the model's own `unwrap` exposes, such as an SDK client.
   most recent earlier result, `LargeLanguageModel`, the exception (in `@OnException` methods),
   then CDI. Parameters with constraints are validated with Jakarta Validation before the call.
 - **Errors.** The most specific `@OnException` method handles a failed phase. If it returns
-  normally after a failed action, the workflow continues with the next step. After a failed
-  trigger or decision the workflow ends, because a trigger that failed never started it and a
-  decision that failed never decided to proceed. This is what the TCK requires. If the handler
-  throws, the exception reaches whoever fired the event. Unchecked exceptions are not wrapped.
+  normally, the workflow continues with the next step. The exception is a trigger or decision
+  whose parameters failed validation: that phase never ran, so the workflow ends after the
+  handler. This is what the TCK requires. If the handler throws, the exception reaches whoever
+  fired the event. Unchecked exceptions are not wrapped.
 
 ## Building and testing
 

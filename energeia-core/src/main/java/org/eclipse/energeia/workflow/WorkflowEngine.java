@@ -31,8 +31,14 @@ public final class WorkflowEngine {
 
     private static final Logger LOG = Logger.getLogger(WorkflowEngine.class.getName());
 
-    /** Returned by {@link #invoke} when a phase failed and a handler recovered. */
+    /** Returned by {@link #invoke} when the phase itself failed and a handler recovered. */
     private static final Object HANDLED = new Object();
+
+    /**
+     * Returned by {@link #invoke} when the phase never ran, because its parameters could not be
+     * resolved or failed validation, and a handler recovered.
+     */
+    private static final Object REJECTED = new Object();
 
     private final BeanManager beanManager;
     private final ParameterResolver resolver;
@@ -80,21 +86,23 @@ public final class WorkflowEngine {
     private void execute(Workflow workflow, Object agent, CreationalContext<?> context) throws Exception {
         AgentModel model = workflow.agent();
 
-        // A trigger that failed did not start the workflow, even if a handler recovered.
+        // After a handler recovers from a failed phase, the workflow continues with the next step.
+        // A trigger or decision whose input was rejected never ran, so the workflow ends there:
+        // nothing triggered it, and nothing decided to proceed.
         Object triggered = invoke(workflow, agent, model.trigger(), context);
-        if (triggered == HANDLED) {
+        if (triggered == REJECTED) {
             return;
         }
-        workflow.addResult(triggered);
+        if (triggered != HANDLED) {
+            workflow.addResult(triggered);
+        }
 
         for (PhaseMethod step : model.steps()) {
             Object value = invoke(workflow, agent, step, context);
-            if (value == HANDLED) {
-                // A decision that failed did not decide to proceed; after a failed action the
-                // workflow continues with the next step.
-                if (step.phase() == Phase.DECISION) {
-                    return;
-                }
+            if (value == REJECTED && step.phase() == Phase.DECISION) {
+                return;
+            }
+            if (value == HANDLED || value == REJECTED) {
                 continue;
             }
             if (step.phase() == Phase.DECISION) {
@@ -153,30 +161,44 @@ public final class WorkflowEngine {
      * method handles the exception; if none matches, the exception propagates. A handler's own
      * exceptions, including failed validation of its parameters, are not handled again.
      *
-     * @return the phase's return value, or {@link #HANDLED} if a handler recovered from a failure
+     * @return the phase's return value; {@link #REJECTED} if its parameters could not be resolved or
+     *         failed validation and a handler recovered; {@link #HANDLED} if the phase itself failed
+     *         and a handler recovered
      */
     private Object invoke(Workflow workflow, Object agent, PhaseMethod phase, CreationalContext<?> context)
             throws Exception {
+        Object[] arguments;
         try {
-            Object[] arguments = resolver.resolve(workflow, phase, null, context);
+            arguments = resolver.resolve(workflow, phase, null, context);
             if (phase.validated()) {
                 validator.validate(instance(workflow), phase, arguments);
             }
+        } catch (Exception rejection) {
+            handle(workflow, agent, phase, rejection, context);
+            return REJECTED;
+        }
+        try {
             return phase.invoke(agent, arguments);
         } catch (Exception failure) {
-            PhaseMethod handler = workflow.agent().exceptionHandlerFor(failure);
-            if (handler == null) {
-                throw failure;
-            }
-            if (LOG.isLoggable(Level.FINE)) {
-                LOG.log(Level.FINE, phase + " failed; handling with " + handler, failure);
-            }
-            Object[] arguments = resolver.resolve(workflow, handler, failure, context);
-            if (handler.validated()) {
-                validator.validate(instance(workflow), handler, arguments);
-            }
-            handler.invoke(agent, arguments);
+            handle(workflow, agent, phase, failure, context);
             return HANDLED;
         }
+    }
+
+    private void handle(
+            Workflow workflow, Object agent, PhaseMethod phase, Exception failure, CreationalContext<?> context)
+            throws Exception {
+        PhaseMethod handler = workflow.agent().exceptionHandlerFor(failure);
+        if (handler == null) {
+            throw failure;
+        }
+        if (LOG.isLoggable(Level.FINE)) {
+            LOG.log(Level.FINE, phase + " failed; handling with " + handler, failure);
+        }
+        Object[] arguments = resolver.resolve(workflow, handler, failure, context);
+        if (handler.validated()) {
+            validator.validate(instance(workflow), handler, arguments);
+        }
+        handler.invoke(agent, arguments);
     }
 }
