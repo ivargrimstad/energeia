@@ -172,8 +172,8 @@ class WorkflowTest {
         }
 
         @Action(order = 2)
-        public Shipment ship(Shipment shipment, Service service) {
-            recorder.add("action " + shipment.carrier() + " " + service.name());
+        public Shipment ship(Shipment shipment, Result approval, Service service) {
+            recorder.add("action " + shipment.carrier() + " " + approval.success() + " " + service.name());
             return new Shipment("express");
         }
 
@@ -188,7 +188,7 @@ class WorkflowTest {
     void runsPhasesInOrderAndPassesResultsForward() {
         fire(Order.class, new Order("42"));
         assertEquals(
-                List.of("trigger 42", "decision plan for 42", "action post service", "outcome express"),
+                List.of("trigger 42", "decision plan for 42", "action post true service", "outcome express"),
                 recorder.entries());
         assertEquals("plan for 42", recorder.value("history"));
     }

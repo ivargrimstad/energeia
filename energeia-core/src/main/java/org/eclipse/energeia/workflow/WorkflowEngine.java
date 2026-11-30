@@ -133,6 +133,9 @@ public final class WorkflowEngine {
             return proceed;
         }
         if (value instanceof Result result) {
+            // The Result is an object an earlier step returned, and its details are workflow state
+            // in their own right, so later phases can ask for either.
+            workflow.addResult(result);
             workflow.addResult(result.details());
             return result.success();
         }
