@@ -106,7 +106,7 @@ public final class AgentModel {
     }
 
     /**
-     * Selects the {@code @OnException} method for an exception: the one whose exception parameter
+     * Selects the {@code @HandleException} method for an exception: the one whose exception parameter
      * is the closest supertype of the exception's class.
      *
      * @return the handler, or {@code null} if none matches

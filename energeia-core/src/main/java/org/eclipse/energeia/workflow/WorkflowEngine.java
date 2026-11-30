@@ -22,7 +22,7 @@ import org.eclipse.energeia.workflow.PhaseMethod.Phase;
 
 /**
  * Runs agent workflows: trigger, then decisions and actions in order, then the outcome, with
- * {@code @OnException} handling around every phase.
+ * {@code @HandleException} handling around every phase.
  * <p>
  * Each workflow gets its own workflow context, active on the running thread for the whole run, and
  * phases are invoked on the agent's contextual reference so interceptors apply.
@@ -133,6 +133,9 @@ public final class WorkflowEngine {
             return proceed;
         }
         if (value instanceof Result result) {
+            // The Result is an object an earlier step returned, and its details are workflow state
+            // in their own right, so later phases can ask for either.
+            workflow.addResult(result);
             workflow.addResult(result.details());
             return result.success();
         }
@@ -144,7 +147,7 @@ public final class WorkflowEngine {
     }
 
     /**
-     * Resolves, validates and invokes a phase. If it fails, the most specific {@code @OnException}
+     * Resolves, validates and invokes a phase. If it fails, the most specific {@code @HandleException}
      * method handles the exception; if none matches, the exception propagates. A handler's own
      * exceptions, including failed validation of its parameters, are not handled again.
      *

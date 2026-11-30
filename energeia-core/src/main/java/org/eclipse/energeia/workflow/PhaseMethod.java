@@ -125,7 +125,7 @@ public final class PhaseMethod {
             case DECISION -> "Decision";
             case ACTION -> "Action";
             case OUTCOME -> "Outcome";
-            case ON_EXCEPTION -> "OnException";
+            case ON_EXCEPTION -> "HandleException";
         };
     }
 

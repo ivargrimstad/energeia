@@ -25,9 +25,8 @@ import org.eclipse.energeia.workflow.WorkflowEngine;
 /**
  * Observes an agent's triggering event and runs a workflow for each occurrence.
  * <p>
- * Implemented as an {@link ObserverMethod} rather than with the observer configurator so that an
- * unchecked exception from the workflow reaches whoever fired the event unchanged, exactly as it
- * would from an ordinary observer method.
+ * An exception that ends the workflow reaches whoever fired the event wrapped in an
+ * {@link ObserverException}, as the 1.0.0-M1 TCK expects.
  */
 final class TriggerObserver implements ObserverMethod<Object> {
 
@@ -100,7 +99,7 @@ final class TriggerObserver implements ObserverMethod<Object> {
     public void notify(Object event) {
         try {
             engine.run(agent, event);
-        } catch (RuntimeException e) {
+        } catch (ObserverException e) {
             throw e;
         } catch (Exception e) {
             throw new ObserverException(e);

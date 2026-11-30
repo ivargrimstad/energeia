@@ -19,7 +19,7 @@ import jakarta.ai.agent.Action;
 import jakarta.ai.agent.Agent;
 import jakarta.ai.agent.Decision;
 import jakarta.ai.agent.LargeLanguageModel;
-import jakarta.ai.agent.OnException;
+import jakarta.ai.agent.HandleException;
 import jakarta.ai.agent.Outcome;
 import jakarta.ai.agent.Result;
 import jakarta.ai.agent.Trigger;
@@ -28,6 +28,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.ObserverException;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.interceptor.AroundInvoke;
@@ -365,12 +366,12 @@ class WorkflowTest {
             fail("outcome", event);
         }
 
-        @OnException
+        @HandleException
         public void onSpecific(SpecificException e, RecoverEvent event) {
             recorder.add("specific " + e.getMessage());
         }
 
-        @OnException
+        @HandleException
         public void onAny(Exception e) {
             recorder.add("any " + e.getMessage());
         }
@@ -416,7 +417,7 @@ class WorkflowTest {
             throw thrown;
         }
 
-        @OnException
+        @HandleException
         public void onError(DomainException e) {
             recorder.add("handler");
             throw e;
@@ -430,8 +431,8 @@ class WorkflowTest {
 
     @Test
     void rethrownExceptionReachesTheCallerAndSkipsTheOutcome() {
-        DomainException e = assertThrows(DomainException.class, () -> fire(FailEvent.class, new FailEvent()));
-        assertSame(FailingAgent.thrown, e);
+        ObserverException e = assertThrows(ObserverException.class, () -> fire(FailEvent.class, new FailEvent()));
+        assertSame(FailingAgent.thrown, e.getCause());
         assertEquals(List.of("handler"), recorder.entries());
     }
 

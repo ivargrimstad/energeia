@@ -10,6 +10,7 @@
 package org.eclipse.energeia.tck;
 
 import org.jboss.arquillian.container.spi.client.container.DeploymentExceptionTransformer;
+import org.jboss.arquillian.container.test.spi.client.deployment.AuxiliaryArchiveAppender;
 import org.jboss.arquillian.core.spi.LoadableExtension;
 
 /**
@@ -20,5 +21,6 @@ public class EnergeiaTckExtension implements LoadableExtension {
     @Override
     public void register(ExtensionBuilder builder) {
         builder.service(DeploymentExceptionTransformer.class, GlassFishDeploymentExceptionTransformer.class);
+        builder.service(AuxiliaryArchiveAppender.class, AssertJArchiveAppender.class);
     }
 }

@@ -28,7 +28,7 @@ import org.eclipse.energeia.workflow.PhaseMethod.Phase;
 /**
  * Resolves the arguments of a phase method by the specification's resolution order: the triggering
  * event, the most recent earlier result of a matching type, the {@code LargeLanguageModel}, the
- * exception (first parameter of {@code @OnException} methods), and finally CDI injection.
+ * exception (first parameter of {@code @HandleException} methods), and finally CDI injection.
  */
 final class ParameterResolver {
 

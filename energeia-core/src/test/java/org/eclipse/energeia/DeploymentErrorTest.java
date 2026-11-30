@@ -147,7 +147,7 @@ class DeploymentErrorTest {
         @Trigger
         public void on(Ping ping) {}
 
-        @jakarta.ai.agent.OnException
+        @jakarta.ai.agent.HandleException
         public void handle(String notAnException) {}
     }
 

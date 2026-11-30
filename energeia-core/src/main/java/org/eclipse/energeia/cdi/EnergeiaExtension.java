@@ -28,8 +28,10 @@ import jakarta.enterprise.inject.spi.DeploymentException;
 import jakarta.enterprise.inject.spi.ObserverMethod;
 import jakarta.enterprise.inject.spi.Extension;
 import jakarta.enterprise.inject.spi.ProcessAnnotatedType;
+import jakarta.enterprise.inject.spi.ProcessBean;
 import jakarta.enterprise.inject.spi.ProcessManagedBean;
 import jakarta.enterprise.inject.spi.WithAnnotations;
+import jakarta.enterprise.util.AnnotationLiteral;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -69,8 +71,17 @@ public class EnergeiaExtension implements Extension {
     private final Map<Class<?>, AgentModel> agents = new LinkedHashMap<>();
     private final List<String> problems = new ArrayList<>();
     private ChatModels chatModels;
+    private boolean applicationModel;
 
-    <T> void discoverAgent(@Observes @WithAnnotations(Agent.class) ProcessAnnotatedType<T> event) {
+    /** The {@code @WorkflowScoped} default an agent gets when it declares no scope of its own. */
+    @SuppressWarnings("all")
+    private static final class WorkflowScopedLiteral extends AnnotationLiteral<WorkflowScoped> implements WorkflowScoped {
+        private static final long serialVersionUID = 1L;
+        static final WorkflowScopedLiteral INSTANCE = new WorkflowScopedLiteral();
+    }
+
+    <T> void discoverAgent(
+            @Observes @WithAnnotations(Agent.class) ProcessAnnotatedType<T> event, BeanManager beanManager) {
         if (!event.getAnnotatedType().isAnnotationPresent(Agent.class)) {
             return;
         }
@@ -82,12 +93,28 @@ public class EnergeiaExtension implements Extension {
         }
         agents.put(agentClass, result.model());
 
+        // An agent that declares no scope is @WorkflowScoped. In this version of the API @Agent is
+        // not a stereotype, so the default has to be added here.
+        boolean scoped = event.getAnnotatedType().getAnnotations().stream()
+                .anyMatch(annotation -> beanManager.isScope(annotation.annotationType())
+                        || beanManager.isNormalScope(annotation.annotationType()));
+        if (!scoped) {
+            event.configureAnnotatedType().add(WorkflowScopedLiteral.INSTANCE);
+        }
+
         // Energeia delivers the triggering event itself. Without @Observes, CDI would call the
         // trigger directly, outside any workflow context.
         event.configureAnnotatedType()
                 .filterMethods(method -> method.isAnnotationPresent(Trigger.class))
                 .forEach(method -> method.params().forEach(param -> param.remove(
                         annotation -> annotation instanceof Observes || annotation instanceof ObservesAsync)));
+    }
+
+    /** Notes whether the application brings its own {@code LargeLanguageModel}, such as a test double. */
+    <T> void detectApplicationModel(@Observes ProcessBean<T> event) {
+        if (event.getBean().getTypes().contains(LargeLanguageModel.class)) {
+            applicationModel = true;
+        }
     }
 
     <T> void checkAgentBean(@Observes ProcessManagedBean<T> event) {
@@ -114,12 +141,16 @@ public class EnergeiaExtension implements Extension {
         event.addContext(new WorkflowContext());
 
         chatModels = new ChatModels(beanManager, Thread.currentThread().getContextClassLoader());
-        LargeLanguageModel llm = new LargeLanguageModelFacade(chatModels);
-        event.addBean()
-                .beanClass(LargeLanguageModelFacade.class)
-                .types(LargeLanguageModel.class, Object.class)
-                .scope(Dependent.class)
-                .createWith(context -> llm);
+        if (applicationModel) {
+            LOG.info("The application provides its own LargeLanguageModel bean; Energeia's facade is not registered");
+        } else {
+            LargeLanguageModel llm = new LargeLanguageModelFacade(chatModels);
+            event.addBean()
+                    .beanClass(LargeLanguageModelFacade.class)
+                    .types(LargeLanguageModel.class, Object.class)
+                    .scope(Dependent.class)
+                    .createWith(context -> llm);
+        }
 
         WorkflowEngine engine = new WorkflowEngine(beanManager);
         for (AgentModel agent : agents.values()) {

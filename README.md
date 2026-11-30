@@ -39,21 +39,20 @@ transactions.fire(transaction);   // runs one workflow
 
 ## Installing in GlassFish
 
-Copy two bundles into GlassFish and restart the server. Energeia goes into `glassfish/modules`,
-the way GlassFish ships Eclipse Krazo. The API goes into `glassfish/modules/autostart`:
+This is the milestone 1 branch, built against Jakarta Agentic AI `1.0.0-M1`. The `1.0.0-M1` API
+jar is not an OSGi bundle, so the Energeia bundle carries the API and exports `jakarta.ai.agent`
+itself. Copy that one bundle into `glassfish/modules/autostart` and restart the server:
 
 ```sh
 mvn install
-cp ~/.m2/repository/jakarta/agentic-ai/jakarta.agentic-ai-api/1.0.0-SNAPSHOT/jakarta.agentic-ai-api-1.0.0-SNAPSHOT.jar \
-   $GLASSFISH_HOME/glassfish/modules/autostart/jakarta.agentic-ai-api.jar
 cp energeia-core/target/energeia-core-1.0.0-SNAPSHOT.jar \
-   $GLASSFISH_HOME/glassfish/modules/energeia-core.jar
+   $GLASSFISH_HOME/glassfish/modules/autostart/energeia-core.jar
 ```
 
-The API must be in `autostart`. GlassFish decides which classes are beans from a class model that
-only sees packages of resolved bundles, and it resolves bundles in `modules` lazily. Without
-autostart, `@Agent` and `@WorkflowScoped` aren't recognised in the first deployment after a
-restart, so agents without a built-in scope such as `@ApplicationScoped` are silently not discovered.
+It must be in `autostart`. GlassFish decides which classes are beans from a class model that only
+sees packages of resolved bundles, and it resolves bundles in `modules` lazily. Without autostart,
+`@Agent` is not recognised in the first deployment after a restart, so agents without a built-in
+scope such as `@ApplicationScoped` are silently not discovered.
 
 Applications then depend on the API with `provided` scope:
 
@@ -61,7 +60,7 @@ Applications then depend on the API with `provided` scope:
 <dependency>
     <groupId>jakarta.agentic-ai</groupId>
     <artifactId>jakarta.agentic-ai-api</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.0-M1</version>
     <scope>provided</scope>
 </dependency>
 ```
@@ -121,9 +120,9 @@ whatever the model's own `unwrap` exposes, such as an SDK client.
   fails. Workflows nest, so an event fired from a phase can start another agent's workflow.
 - **Phases** are invoked on the agent's contextual reference, so interceptors such as
   `@Transactional` apply. Parameters resolve in the specification's order: triggering event,
-  most recent earlier result, `LargeLanguageModel`, the exception (in `@OnException` methods),
+  most recent earlier result, `LargeLanguageModel`, the exception (in `@HandleException` methods),
   then CDI. Parameters with constraints are validated with Jakarta Validation before the call.
-- **Errors.** The most specific `@OnException` method handles a failed phase. If it returns
+- **Errors.** The most specific `@HandleException` method handles a failed phase. If it returns
   normally, the workflow continues with the next step, also when the failure was a parameter
   failing validation. If the handler throws, the exception reaches whoever fired the event.
   Unchecked exceptions are not wrapped.

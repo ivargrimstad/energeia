@@ -13,7 +13,7 @@ import jakarta.ai.agent.Action;
 import jakarta.ai.agent.Agent;
 import jakarta.ai.agent.Decision;
 import jakarta.ai.agent.LargeLanguageModel;
-import jakarta.ai.agent.OnException;
+import jakarta.ai.agent.HandleException;
 import jakarta.ai.agent.Outcome;
 import jakarta.ai.agent.Trigger;
 import jakarta.annotation.Priority;
@@ -41,7 +41,7 @@ import org.eclipse.energeia.workflow.PhaseMethod.Phase;
 public final class AgentIntrospector {
 
     private static final List<Class<? extends Annotation>> PHASE_ANNOTATIONS =
-            List.of(Trigger.class, Decision.class, Action.class, Outcome.class, OnException.class);
+            List.of(Trigger.class, Decision.class, Action.class, Outcome.class, HandleException.class);
 
     /**
      * The outcome of introspecting an agent class.
@@ -93,7 +93,7 @@ public final class AgentIntrospector {
                 triggers.add(new PhaseMethod(Phase.TRIGGER, method, 0, false, position));
             } else if (annotation == Outcome.class) {
                 outcomes.add(new PhaseMethod(Phase.OUTCOME, method, 0, false, position));
-            } else if (annotation == OnException.class) {
+            } else if (annotation == HandleException.class) {
                 handlers.add(new PhaseMethod(Phase.ON_EXCEPTION, method, 0, false, position));
             } else {
                 steps.add(step(method, annotation, classFile, position));

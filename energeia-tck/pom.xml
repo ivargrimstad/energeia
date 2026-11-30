@@ -122,39 +122,18 @@
                     </execution>
                     <execution>
                         <!--
-                            The API bundle goes into modules/autostart so that GlassFish starts, and so
-                            resolves, it at boot. GlassFish recognises bean-defining annotations from a
-                            class model that only sees packages of resolved bundles; left lazily resolved,
-                            @Agent and @WorkflowScoped are not recognised in the first deployment after a
-                            restart and those agents are never discovered.
+                            Energeia carries the 1.0.0-M1 API, which is not an OSGi bundle. It goes into
+                            modules/autostart so that GlassFish resolves it at boot: GlassFish recognises
+                            bean-defining annotations from a class model that only sees packages of
+                            resolved bundles.
                         -->
-                        <id>install-api</id>
-                        <phase>process-test-resources</phase>
-                        <goals>
-                            <goal>copy</goal>
-                        </goals>
-                        <configuration>
-                            <outputDirectory>${glassfish.modules}/autostart</outputDirectory>
-                            <stripVersion>true</stripVersion>
-                            <overWriteSnapshots>true</overWriteSnapshots>
-                            <artifactItems>
-                                <artifactItem>
-                                    <groupId>jakarta.agentic-ai</groupId>
-                                    <artifactId>jakarta.agentic-ai-api</artifactId>
-                                    <version>${jakarta.agentic-ai.version}</version>
-                                </artifactItem>
-                            </artifactItems>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <!-- Energeia is an ordinary module, the way GlassFish ships Krazo -->
                         <id>install-energeia</id>
                         <phase>process-test-resources</phase>
                         <goals>
                             <goal>copy</goal>
                         </goals>
                         <configuration>
-                            <outputDirectory>${glassfish.modules}</outputDirectory>
+                            <outputDirectory>${glassfish.modules}/autostart</outputDirectory>
                             <stripVersion>true</stripVersion>
                             <overWriteSnapshots>true</overWriteSnapshots>
                             <artifactItems>
@@ -182,6 +161,9 @@
                     <environmentVariables>
                         <!-- The deterministic model the TCK requires; inherited by the server process -->
                         <ENERGEIA_LLM_PROVIDER>tck</ENERGEIA_LLM_PROVIDER>
+                        <!-- The M1 TCK runs its in-container behaviour tests only when the server
+                             declares an implementation present; the server JVM reads this variable -->
+                        <JAVA_TOOL_OPTIONS>-Djakarta.ai.agent.tck.implementation.present=true</JAVA_TOOL_OPTIONS>
                     </environmentVariables>
                 </configuration>
             </plugin>

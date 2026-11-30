@@ -39,7 +39,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <!-- Provided by the runtime -->
-        <jakarta.agentic-ai.version>1.0.0-SNAPSHOT</jakarta.agentic-ai.version>
+        <jakarta.agentic-ai.version>1.0.0-M1</jakarta.agentic-ai.version>
         <jakarta.ee.version>11.0.0</jakarta.ee.version>
         <microprofile-config.version>3.1</microprofile-config.version>
 

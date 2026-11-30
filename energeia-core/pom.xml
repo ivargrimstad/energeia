@@ -79,7 +79,8 @@
                     <bnd><![CDATA[
 Bundle-SymbolicName: org.eclipse.energeia.core
 Bundle-Name: Eclipse Energeia Core
-Export-Package: org.eclipse.energeia.*
+# The 1.0.0-M1 API jar is not an OSGi bundle, so this bundle carries and exports its package.
+Export-Package: org.eclipse.energeia.*,jakarta.ai.agent;version=1.0.0
 Import-Package: \
   !jakarta.validation.*,\
   !org.eclipse.microprofile.config.*,\
