@@ -13,6 +13,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+    <parent>
+        <groupId>org.eclipse.ee4j</groupId>
+        <artifactId>project</artifactId>
+        <version>2.0.6</version>
+        <relativePath/>
+    </parent>
+
     <groupId>org.eclipse.energeia</groupId>
     <artifactId>energeia-parent</artifactId>
     <version>1.0.0-SNAPSHOT</version>
@@ -20,6 +27,7 @@
 
     <name>Eclipse Energeia</name>
     <description>Implementation of Jakarta Agentic Artificial Intelligence</description>
+    <url>https://github.com/ivargrimstad/energeia</url>
 
     <licenses>
         <license>
@@ -28,6 +36,17 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <scm>
+        <connection>scm:git:https://github.com/ivargrimstad/energeia.git</connection>
+        <developerConnection>scm:git:git@github.com:ivargrimstad/energeia.git</developerConnection>
+        <url>https://github.com/ivargrimstad/energeia</url>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub</system>
+        <url>https://github.com/ivargrimstad/energeia/issues</url>
+    </issueManagement>
 
     <modules>
         <module>energeia-core</module>
