@@ -32,6 +32,7 @@ class UnitTest {
     @Test
     void tckModelEchoesFailsAndReportsHistory() {
         assertEquals("hi", tck.chat(new ChatRequest(List.of(), "hi", null, null)));
+        assertEquals("hi\nctx", tck.chat(new ChatRequest(List.of(), "hi", "ctx", null)));
         assertThrows(LLMException.class, () -> tck.chat(new ChatRequest(List.of(), "x [tck:fail] y", null, null)));
         List<Exchange> history = List.of(
                 new Exchange("one", null, "one"),

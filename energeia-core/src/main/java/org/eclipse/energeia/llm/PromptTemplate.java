@@ -13,24 +13,24 @@ import java.util.function.Function;
 
 /**
  * Renders a prompt with positional {@code {}} placeholders, following the rules of
- * {@code LargeLanguageModel}: each placeholder takes the JSON Binding serialization of its
- * parameter, the number of parameters must equal the number of placeholders, and a prompt without
- * placeholders accepts at most one parameter, which becomes structured context. Only the exact
- * token {@code {}} is a placeholder.
+ * {@code LargeLanguageModel}: each placeholder takes the text of its parameter, the number of
+ * parameters must equal the number of placeholders, and a prompt without placeholders accepts at
+ * most one parameter, whose text is sent as structured context. Only the exact token {@code {}}
+ * is a placeholder.
  */
 final class PromptTemplate {
 
     /**
      * @param prompt the rendered prompt
-     * @param context the serialized structured context, or {@code null}
+     * @param context the text of the structured context, or {@code null}
      */
     record Rendered(String prompt, String context) {}
 
     private PromptTemplate() {}
 
     /**
-     * @param serializer serializes one parameter to JSON, throwing {@link IllegalArgumentException}
-     *        if it cannot
+     * @param serializer converts one parameter to its text, throwing
+     *        {@link IllegalArgumentException} if it cannot
      * @throws IllegalArgumentException if the parameters do not fit the placeholders
      */
     static Rendered render(String prompt, Object[] parameters, Function<Object, String> serializer) {

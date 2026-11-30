@@ -53,7 +53,7 @@ public final class LargeLanguageModelFacade implements LargeLanguageModel {
     @Override
     public String query(String prompt, Object... parameters) {
         requirePrompt(prompt);
-        PromptTemplate.Rendered rendered = PromptTemplate.render(prompt, parameters, json::serialize);
+        PromptTemplate.Rendered rendered = PromptTemplate.render(prompt, parameters, json::text);
         return send(rendered.prompt(), rendered.context(), null);
     }
 
@@ -61,7 +61,7 @@ public final class LargeLanguageModelFacade implements LargeLanguageModel {
     public <T> T query(String prompt, Class<T> resultType, Object... parameters) {
         requirePrompt(prompt);
         requireResultType(resultType);
-        PromptTemplate.Rendered rendered = PromptTemplate.render(prompt, parameters, json::serialize);
+        PromptTemplate.Rendered rendered = PromptTemplate.render(prompt, parameters, json::text);
         return json.deserialize(send(rendered.prompt(), rendered.context(), resultType), resultType);
     }
 

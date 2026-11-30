@@ -188,9 +188,9 @@ class WorkflowTest {
     void runsPhasesInOrderAndPassesResultsForward() {
         fire(Order.class, new Order("42"));
         assertEquals(
-                List.of("trigger 42", "decision plan for \"42\"", "action post service", "outcome express"),
+                List.of("trigger 42", "decision plan for 42", "action post service", "outcome express"),
                 recorder.entries());
-        assertEquals("plan for \"42\"", recorder.value("history"));
+        assertEquals("plan for 42", recorder.value("history"));
     }
 
     public record StopEvent(String mode) {}
@@ -546,7 +546,7 @@ class WorkflowTest {
             pool.shutdownNow();
         }
         for (int i = 0; i < workflows; i++) {
-            assertEquals("wf" + i + "|turn \"wf" + i + "\"", recorder.value("wf" + i));
+            assertEquals("wf" + i + "|turn wf" + i, recorder.value("wf" + i));
         }
     }
 
@@ -654,8 +654,11 @@ class WorkflowTest {
     @Test
     void facadeWorksOutsideAWorkflow() {
         LargeLanguageModel llm = container.select(LargeLanguageModel.class).get();
-        assertEquals("hello \"world\"", llm.query("hello {}", "world"));
-        assertEquals(new Order("7"), llm.query("{\"id\":{}}", Order.class, "7"));
+        assertEquals("hello world", llm.query("hello {}", "world"));
+        assertEquals("count 3, done true", llm.query("count {}, done {}", 3, true));
+        assertEquals("[\"a\",\"b\"]", llm.query("{}", List.of("a", "b")));
+        assertEquals("Summarize\nSome text", llm.query("Summarize", "Some text"));
+        assertEquals(new Order("7"), llm.query("{\"id\":\"{}\"}", Order.class, "7"));
         assertInstanceOf(LargeLanguageModel.class, llm.unwrap(Object.class));
         assertThrows(IllegalArgumentException.class, () -> llm.unwrap(String.class));
     }

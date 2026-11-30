@@ -42,6 +42,6 @@ final class JsonInstruction {
 
     /** The user message: the rendered prompt, followed by the structured context if there is one. */
     static String userContent(String prompt, String context) {
-        return context == null ? prompt : prompt + "\n\nContext (JSON):\n" + context;
+        return context == null ? prompt : prompt + "\n\nContext:\n" + context;
     }
 }

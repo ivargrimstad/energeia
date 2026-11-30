@@ -24,7 +24,8 @@ import org.eclipse.energeia.spi.Exchange;
  *   <li>a rendered prompt containing {@value #FAIL} fails,</li>
  *   <li>a rendered prompt equal to {@value #HISTORY} returns the prompts sent earlier in the
  *       conversation, one per line, history requests excluded,</li>
- *   <li>any other prompt is echoed verbatim.</li>
+ *   <li>any other prompt is echoed verbatim, followed by a newline and the structured context
+ *       if one was passed.</li>
  * </ol>
  * Only the transport is substituted; everything the TCK asserts runs through Energeia's production
  * facade.
@@ -49,6 +50,6 @@ public final class TckChatModel implements ChatModel {
                     .filter(p -> !p.equals(HISTORY))
                     .collect(Collectors.joining("\n"));
         }
-        return prompt;
+        return request.context() == null ? prompt : prompt + "\n" + request.context();
     }
 }

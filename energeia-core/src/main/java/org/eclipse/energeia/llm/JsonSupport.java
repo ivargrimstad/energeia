@@ -10,9 +10,14 @@
 package org.eclipse.energeia.llm;
 
 import jakarta.ai.agent.LLMException;
+import jakarta.json.Json;
+import jakarta.json.JsonReader;
+import jakarta.json.JsonString;
+import jakarta.json.JsonValue;
 import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
 
+import java.io.StringReader;
 import java.lang.reflect.Type;
 
 /**
@@ -21,6 +26,28 @@ import java.lang.reflect.Type;
 final class JsonSupport {
 
     private volatile Jsonb jsonb;
+
+    /**
+     * The text a prompt parameter is sent as. A value that JSON Binding maps to a JSON string,
+     * number or boolean becomes that value's text, without quotes or escapes; anything else, such
+     * as a domain object, collection or map, becomes its JSON Binding serialization.
+     *
+     * @throws IllegalArgumentException if the value cannot be serialized
+     */
+    String text(Object value) {
+        String json = serialize(value);
+        JsonValue parsed;
+        try (JsonReader reader = Json.createReader(new StringReader(json))) {
+            parsed = reader.readValue();
+        } catch (RuntimeException e) {
+            return json; // not a single JSON value; send the serialization as it is
+        }
+        return switch (parsed.getValueType()) {
+            case STRING -> ((JsonString) parsed).getString();
+            case NUMBER, TRUE, FALSE -> parsed.toString();
+            default -> json;
+        };
+    }
 
     /**
      * @throws IllegalArgumentException if the value cannot be serialized

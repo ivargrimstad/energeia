@@ -13,7 +13,7 @@ package org.eclipse.energeia.spi;
  * A completed turn of a conversation.
  *
  * @param prompt the rendered prompt that was sent
- * @param context the structured context sent with it, or {@code null}
+ * @param context the text of the structured context sent with it, or {@code null}
  * @param response the model's reply
  */
 public record Exchange(String prompt, String context, String response) {}
